@@ -50,8 +50,8 @@ async fn test_discovery_tokio_ipv6() {
 #[tokio::test]
 async fn socket_config_hook_runs_tokio() {
     use std::sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     };
 
     let _ = tracing_subscriber::fmt()
