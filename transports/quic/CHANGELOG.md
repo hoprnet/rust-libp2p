@@ -1,5 +1,9 @@
 ## 0.14.0
 
+- Add `Config::with_socket_config` to run a caller-supplied hook against every UDP socket
+  before it is bound, e.g. to set `SO_MARK` for firewall/fwmark classification. The hook
+  applies to dialer sockets as well as listeners. Re-export the `socket2` crate.
+
 - Prefer and advertise the X25519MLKEM768 key exchange group for QUIC.
   See [PR 6568](https://github.com/libp2p/rust-libp2p/pull/6568).
 
@@ -11,10 +15,6 @@
   See [GHSA-5hq8-qhww-jm7q](https://github.com/libp2p/rust-libp2p/security/advisories/GHSA-5hq8-qhww-jm7q)
 
 ## 0.13.0
-
-- Add `Config::with_socket_config` to run a caller-supplied hook against every UDP socket
-  before it is bound, e.g. to set `SO_MARK` for firewall/fwmark classification. The hook
-  applies to dialer sockets as well as listeners. Re-export the `socket2` crate.
 
 - Remove `async-std` support.
   See [PR 5954](https://github.com/libp2p/rust-libp2p/pull/5954)
