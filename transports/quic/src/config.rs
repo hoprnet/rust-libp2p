@@ -21,8 +21,8 @@
 use std::{fmt, io, sync::Arc, time::Duration};
 
 use quinn::{
-    crypto::rustls::{QuicClientConfig, QuicServerConfig},
     MtuDiscoveryConfig, VarInt,
+    crypto::rustls::{QuicClientConfig, QuicServerConfig},
 };
 use socket2::Socket;
 
