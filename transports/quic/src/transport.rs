@@ -197,7 +197,7 @@ impl<P: Provider> GenTransport<P> {
         // Run the caller-supplied hook before binding so that options such as `SO_MARK`
         // take effect for this socket.
         if let Some(socket_config) = &self.socket_config {
-            (socket_config.0)(&socket)?;
+            (socket_config.0)(&socket, socket_addr)?;
         }
 
         socket.bind(&socket_addr.into())?;

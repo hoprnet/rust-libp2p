@@ -130,10 +130,11 @@ where
                 socket.set_reuse_address(true)?;
                 #[cfg(unix)]
                 socket.set_reuse_port(true)?;
+                let recv_addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 5353);
                 if let Some(socket_config) = &socket_config {
-                    (socket_config.0)(&socket)?;
+                    (socket_config.0)(&socket, recv_addr)?;
                 }
-                socket.bind(&SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), 5353).into())?;
+                socket.bind(&recv_addr.into())?;
                 socket.set_multicast_loop_v4(true)?;
                 socket.set_multicast_ttl_v4(255)?;
                 socket.join_multicast_v4(&crate::IPV4_MDNS_MULTICAST_ADDRESS, &addr)?;
@@ -144,10 +145,11 @@ where
                 socket.set_reuse_address(true)?;
                 #[cfg(unix)]
                 socket.set_reuse_port(true)?;
+                let recv_addr = SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 5353);
                 if let Some(socket_config) = &socket_config {
-                    (socket_config.0)(&socket)?;
+                    (socket_config.0)(&socket, recv_addr)?;
                 }
-                socket.bind(&SocketAddr::new(IpAddr::V6(Ipv6Addr::UNSPECIFIED), 5353).into())?;
+                socket.bind(&recv_addr.into())?;
                 socket.set_multicast_loop_v6(true)?;
                 // TODO: find interface matching addr.
                 socket.join_multicast_v6(&crate::IPV6_MDNS_MULTICAST_ADDRESS, 0)?;
@@ -173,7 +175,7 @@ where
                 Some(socket2::Protocol::UDP),
             )?;
             if let Some(socket_config) = &socket_config {
-                (socket_config.0)(&socket)?;
+                (socket_config.0)(&socket, bind_addr)?;
             }
             socket.bind(&bind_addr.into())?;
             U::from_std(UdpSocket::from(socket))?

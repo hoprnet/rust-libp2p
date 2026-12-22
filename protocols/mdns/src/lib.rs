@@ -36,7 +36,7 @@
 
 use std::{
     fmt, io,
-    net::{Ipv4Addr, Ipv6Addr},
+    net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     sync::Arc,
     time::Duration,
 };
@@ -60,8 +60,10 @@ pub const IPV4_MDNS_MULTICAST_ADDRESS: Ipv4Addr = Ipv4Addr::new(224, 0, 0, 251);
 pub const IPV6_MDNS_MULTICAST_ADDRESS: Ipv6Addr = Ipv6Addr::new(0xFF02, 0, 0, 0, 0, 0, 0, 0xFB);
 
 /// Callback applied to every UDP socket the mDNS behaviour creates, allowing the caller to
-/// set arbitrary socket options (e.g. `SO_MARK`) before the socket is bound.
-pub(crate) type SocketConfigFn = Arc<dyn Fn(&socket2::Socket) -> io::Result<()> + Send + Sync>;
+/// set arbitrary socket options (e.g. `SO_MARK`) before the socket is bound. The second
+/// argument is the address the socket is about to bind to.
+pub(crate) type SocketConfigFn =
+    Arc<dyn Fn(&socket2::Socket, SocketAddr) -> io::Result<()> + Send + Sync>;
 
 /// Wrapper around a [`SocketConfigFn`] so that [`Config`] keeps deriving [`Clone`] and
 /// [`Debug`].
@@ -111,14 +113,16 @@ impl Config {
     /// creates, *before* the socket is bound.
     ///
     /// This grants access to the underlying [`socket2::Socket`] so that arbitrary socket
-    /// options can be set. Returning an error aborts creation of that socket.
+    /// options can be set. The hook also receives the address the socket is about to bind
+    /// to, so per-family options can be chosen without querying the socket. Returning an
+    /// error aborts creation of that socket.
     ///
     /// A common use is tagging sockets with `SO_MARK` so that firewall rules can classify
     /// or filter libp2p traffic via fwmark:
     ///
     /// ```no_run
     /// # use libp2p_mdns::Config;
-    /// let config = Config::default().with_socket_config(|socket| {
+    /// let config = Config::default().with_socket_config(|socket, _bind_addr| {
     ///     #[cfg(target_os = "linux")]
     ///     socket.set_mark(0x1234)?;
     ///     Ok(())
@@ -126,7 +130,7 @@ impl Config {
     /// ```
     pub fn with_socket_config(
         mut self,
-        f: impl Fn(&socket2::Socket) -> io::Result<()> + Send + Sync + 'static,
+        f: impl Fn(&socket2::Socket, SocketAddr) -> io::Result<()> + Send + Sync + 'static,
     ) -> Self {
         self.socket_config = Some(SocketConfig(Arc::new(f)));
         self

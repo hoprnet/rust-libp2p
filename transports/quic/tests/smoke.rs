@@ -88,19 +88,19 @@ async fn ipv4_dial_ipv6() {
 #[cfg(feature = "tokio")]
 #[tokio::test]
 async fn socket_config_hook_runs_for_listener_and_dialer() {
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::net::SocketAddr;
 
     let _ = tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .try_init();
 
-    let counter = Arc::new(AtomicUsize::new(0));
+    let seen_addrs = Arc::new(Mutex::new(Vec::<SocketAddr>::new()));
 
-    let make_transport = |counter: Arc<AtomicUsize>| {
+    let make_transport = |seen_addrs: Arc<Mutex<Vec<SocketAddr>>>| {
         let keypair = generate_tls_keypair();
         let peer_id = keypair.public().to_peer_id();
-        let config = quic::Config::new(&keypair).with_socket_config(move |_socket| {
-            counter.fetch_add(1, Ordering::SeqCst);
+        let config = quic::Config::new(&keypair).with_socket_config(move |_socket, addr| {
+            seen_addrs.lock().unwrap().push(addr);
             Ok(())
         });
         let transport = quic::GenTransport::<quic::tokio::Provider>::new(config)
@@ -109,15 +109,19 @@ async fn socket_config_hook_runs_for_listener_and_dialer() {
         (peer_id, transport)
     };
 
-    let (_, mut listener) = make_transport(counter.clone());
-    let (_, mut dialer) = make_transport(counter.clone());
+    let (_, mut listener) = make_transport(seen_addrs.clone());
+    let (_, mut dialer) = make_transport(seen_addrs.clone());
 
     let addr = start_listening(&mut listener, "/ip4/127.0.0.1/udp/0/quic-v1").await;
     connect(&mut listener, &mut dialer, addr).await;
 
-    // The hook must have run at least once for the listener socket and once for the
-    // dialer socket (the refactored `bound_socket` path).
-    assert!(counter.load(Ordering::SeqCst) >= 2);
+    // The listener sees its listen address, the dialer the unspecified address of the
+    // remote's family (the `bound_socket` path).
+    let seen_addrs = seen_addrs.lock().unwrap();
+    let listen_addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
+    let dial_bind_addr: SocketAddr = "0.0.0.0:0".parse().unwrap();
+    assert!(seen_addrs.contains(&listen_addr), "{seen_addrs:?}");
+    assert!(seen_addrs.contains(&dial_bind_addr), "{seen_addrs:?}");
 }
 
 #[cfg(feature = "tokio")]
@@ -125,7 +129,7 @@ async fn socket_config_hook_runs_for_listener_and_dialer() {
 async fn socket_config_hook_error_aborts_listen() {
     let keypair = generate_tls_keypair();
     let config = quic::Config::new(&keypair)
-        .with_socket_config(|_socket| Err(io::Error::other("socket config hook failed")));
+        .with_socket_config(|_socket, _addr| Err(io::Error::other("socket config hook failed")));
     let mut transport = quic::GenTransport::<quic::tokio::Provider>::new(config)
         .map(|(p, c), _| (p, StreamMuxerBox::new(c)))
         .boxed();

@@ -18,7 +18,7 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-use std::{fmt, io, sync::Arc, time::Duration};
+use std::{fmt, io, net::SocketAddr, sync::Arc, time::Duration};
 
 use quinn::{
     MtuDiscoveryConfig, VarInt,
@@ -28,7 +28,7 @@ use socket2::Socket;
 
 /// Callback applied to every UDP socket the transport creates, allowing the caller to set
 /// arbitrary socket options (e.g. `SO_MARK`) before the socket is bound.
-pub(crate) type SocketConfigFn = Arc<dyn Fn(&Socket) -> io::Result<()> + Send + Sync>;
+pub(crate) type SocketConfigFn = Arc<dyn Fn(&Socket, SocketAddr) -> io::Result<()> + Send + Sync>;
 
 /// Wrapper around a [`SocketConfigFn`] so that [`Config`] keeps deriving [`Clone`] and the
 /// transport keeps deriving [`Debug`].
@@ -139,7 +139,10 @@ impl Config {
     /// for both listeners and dialers, *before* the socket is bound.
     ///
     /// This grants access to the underlying [`socket2::Socket`] so that arbitrary socket
-    /// options can be set. Returning an error aborts the corresponding listen or dial.
+    /// options can be set. The hook also receives the local address the socket is about
+    /// to bind to: the listen address for listeners, and the unspecified address of the
+    /// remote's family for dialers. Returning an error aborts the corresponding listen or
+    /// dial.
     ///
     /// A common use is tagging sockets with `SO_MARK` so that firewall rules can classify
     /// or filter libp2p traffic via fwmark:
@@ -147,7 +150,7 @@ impl Config {
     /// ```no_run
     /// # use libp2p_quic as quic;
     /// # fn config(keypair: &libp2p_identity::Keypair) -> quic::Config {
-    /// quic::Config::new(keypair).with_socket_config(|socket| {
+    /// quic::Config::new(keypair).with_socket_config(|socket, _bind_addr| {
     ///     #[cfg(target_os = "linux")]
     ///     socket.set_mark(0x1234)?;
     ///     Ok(())
@@ -156,7 +159,7 @@ impl Config {
     /// ```
     pub fn with_socket_config(
         mut self,
-        f: impl Fn(&Socket) -> io::Result<()> + Send + Sync + 'static,
+        f: impl Fn(&Socket, SocketAddr) -> io::Result<()> + Send + Sync + 'static,
     ) -> Self {
         self.socket_config = Some(SocketConfig(Arc::new(f)));
         self

@@ -55,7 +55,7 @@ use socket2::{Domain, Socket, Type};
 
 /// Callback applied to every socket this transport creates, allowing the caller to set
 /// arbitrary socket options (e.g. `SO_MARK`) before the socket is bound or connected.
-type SocketConfigFn = Arc<dyn Fn(&Socket) -> io::Result<()> + Send + Sync>;
+type SocketConfigFn = Arc<dyn Fn(&Socket, SocketAddr) -> io::Result<()> + Send + Sync>;
 
 /// Wrapper around a [`SocketConfigFn`] so that [`Config`] keeps deriving [`Clone`] and
 /// [`Debug`].
@@ -187,14 +187,16 @@ impl Config {
     /// *before* the socket is bound or connected.
     ///
     /// This grants access to the underlying [`socket2::Socket`] so that arbitrary socket
-    /// options can be set. Returning an error aborts the corresponding listen or dial.
+    /// options can be set. The hook also receives the socket's target address: the remote
+    /// address for dialers (including re-dials) and the listen address for listeners.
+    /// Returning an error aborts the corresponding listen or dial.
     ///
     /// A common use is tagging sockets with `SO_MARK` so that firewall rules can classify
     /// or filter libp2p traffic via fwmark:
     ///
     /// ```no_run
     /// # use libp2p_tcp as tcp;
-    /// let config = tcp::Config::default().with_socket_config(|socket| {
+    /// let config = tcp::Config::default().with_socket_config(|socket, _addr| {
     ///     #[cfg(target_os = "linux")]
     ///     socket.set_mark(0x1234)?;
     ///     Ok(())
@@ -202,7 +204,7 @@ impl Config {
     /// ```
     pub fn with_socket_config(
         mut self,
-        f: impl Fn(&Socket) -> io::Result<()> + Send + Sync + 'static,
+        f: impl Fn(&Socket, SocketAddr) -> io::Result<()> + Send + Sync + 'static,
     ) -> Self {
         self.socket_config = Some(SocketConfig(Arc::new(f)));
         self
@@ -270,7 +272,7 @@ impl Config {
 
         // Run the caller-supplied hook last so it can also override the defaults set above.
         if let Some(socket_config) = &self.socket_config {
-            (socket_config.0)(&socket)?;
+            (socket_config.0)(&socket, socket_addr)?;
         }
 
         Ok(socket)
@@ -889,7 +891,7 @@ mod tests {
 
     #[test]
     fn socket_config_hook_runs_for_listener_and_dialer() {
-        use std::sync::atomic::{AtomicUsize, Ordering};
+        use std::sync::Mutex;
 
         async fn listener<T: Provider>(
             config: Config,
@@ -927,11 +929,11 @@ mod tests {
             .unwrap();
         }
 
-        let counter = Arc::new(AtomicUsize::new(0));
+        let seen_addrs = Arc::new(Mutex::new(Vec::new()));
         let make_config = || {
-            let counter = counter.clone();
-            Config::default().with_socket_config(move |_socket| {
-                counter.fetch_add(1, Ordering::SeqCst);
+            let seen_addrs = seen_addrs.clone();
+            Config::default().with_socket_config(move |_socket, addr| {
+                seen_addrs.lock().unwrap().push(addr);
                 Ok(())
             })
         };
@@ -952,16 +954,22 @@ mod tests {
         tasks.block_on(&rt, dialer);
         tasks.block_on(&rt, listener).unwrap();
 
-        // The hook must have run at least once for the listener socket and once for the
-        // dialer socket.
-        assert!(counter.load(Ordering::SeqCst) >= 2);
+        // The listener sees its listen address, the dialer the listener's bound address.
+        let seen_addrs = seen_addrs.lock().unwrap();
+        let listen_addr: SocketAddr = "127.0.0.1:0".parse().unwrap();
+        assert!(seen_addrs.contains(&listen_addr), "{seen_addrs:?}");
+        let saw_dial = seen_addrs
+            .iter()
+            .any(|addr| addr.ip() == listen_addr.ip() && addr.port() != 0);
+        assert!(saw_dial, "{seen_addrs:?}");
     }
 
     #[test]
     fn socket_config_hook_error_aborts_listen_and_dial() {
         fn boom() -> Config {
-            Config::default()
-                .with_socket_config(|_socket| Err(io::Error::other("socket config hook failed")))
+            Config::default().with_socket_config(|_socket, _addr| {
+                Err(io::Error::other("socket config hook failed"))
+            })
         }
 
         let mut tcp = Transport::<tokio::Tcp>::new(boom());
