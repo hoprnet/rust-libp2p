@@ -1,19 +1,24 @@
 [package]
-name = "libp2p-quic"
+name = "hopr-libp2p-quic"
 version = "0.14.0"
-authors = ["Parity Technologies <admin@parity.io>"]
+authors = ["Parity Technologies <admin@parity.io>", "HOPR Association <tech@hoprnet.org>"]
 edition.workspace = true
 rust-version = { workspace = true }
-description = "TLS based QUIC transport implementation for libp2p"
-repository = "https://github.com/libp2p/rust-libp2p"
+description = "HOPR fork of libp2p-quic with a socket config hook, e.g. to bind every socket to an interface"
+repository = "https://github.com/hoprnet/rust-libp2p"
 license = "MIT"
+keywords = ["peer-to-peer", "libp2p", "networking", "quic"]
+categories = ["network-programming", "asynchronous"]
+
+[lib]
+name = "libp2p_quic"
 
 [dependencies]
 futures = { workspace = true }
 futures-timer = { workspace = true }
 if-watch = { workspace = true }
-libp2p-core = { workspace = true }
-libp2p-tls = { workspace = true }
+libp2p-core = "0.44.0"
+libp2p-tls = "0.7.0"
 libp2p-identity = { workspace = true }
 quinn = { version = "0.11", default-features = false, features = ["rustls-aws-lc-rs", "futures-io"] }
 quinn-proto = { version = "0.11", default-features = false, features = ["bloom", "log", "ring"] }

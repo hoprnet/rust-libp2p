@@ -2161,6 +2161,47 @@ dependencies = [
 ]
 
 [[package]]
+name = "hopr-libp2p-quic"
+version = "0.14.0"
+dependencies = [
+ "futures",
+ "futures-timer",
+ "hopr-libp2p-tcp",
+ "if-watch",
+ "libp2p-core",
+ "libp2p-identity",
+ "libp2p-muxer-test-harness",
+ "libp2p-noise",
+ "libp2p-tls",
+ "libp2p-yamux",
+ "quickcheck",
+ "quinn",
+ "quinn-proto",
+ "rand 0.10.3",
+ "ring",
+ "socket2 0.6.5",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "hopr-libp2p-tcp"
+version = "0.45.0"
+dependencies = [
+ "futures",
+ "futures-timer",
+ "if-watch",
+ "libc",
+ "libp2p-core",
+ "socket2 0.6.5",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "http"
 version = "1.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2806,6 +2847,8 @@ dependencies = [
  "futures",
  "futures-timer",
  "getrandom 0.4.3",
+ "hopr-libp2p-quic",
+ "hopr-libp2p-tcp",
  "libp2p-allow-block-list",
  "libp2p-autonat",
  "libp2p-connection-limits",
@@ -2826,12 +2869,10 @@ dependencies = [
  "libp2p-ping",
  "libp2p-plaintext",
  "libp2p-pnet",
- "libp2p-quic",
  "libp2p-relay",
  "libp2p-rendezvous",
  "libp2p-request-response",
  "libp2p-swarm",
- "libp2p-tcp",
  "libp2p-tls",
  "libp2p-uds",
  "libp2p-upnp",
@@ -2939,6 +2980,7 @@ dependencies = [
  "futures-bounded",
  "futures-timer",
  "hashlink",
+ "hopr-libp2p-tcp",
  "libp2p-core",
  "libp2p-identify",
  "libp2p-identity",
@@ -2946,7 +2988,6 @@ dependencies = [
  "libp2p-relay",
  "libp2p-swarm",
  "libp2p-swarm-test",
- "libp2p-tcp",
  "libp2p-yamux",
  "prost",
  "prost-codec",
@@ -3169,11 +3210,11 @@ dependencies = [
  "bytes",
  "criterion",
  "futures",
+ "hopr-libp2p-tcp",
  "libp2p-core",
  "libp2p-identity",
  "libp2p-muxer-test-harness",
  "libp2p-plaintext",
- "libp2p-tcp",
  "nohash-hasher",
  "parking_lot",
  "quickcheck-ext",
@@ -3246,12 +3287,12 @@ dependencies = [
  "futures",
  "futures-bounded",
  "futures-timer",
+ "hopr-libp2p-tcp",
  "libp2p",
  "libp2p-core",
  "libp2p-identity",
  "libp2p-swarm",
  "libp2p-swarm-test",
- "libp2p-tcp",
  "libp2p-tls",
  "libp2p-yamux",
  "serde",
@@ -3303,11 +3344,11 @@ name = "libp2p-pnet"
 version = "0.27.0"
 dependencies = [
  "futures",
+ "hopr-libp2p-tcp",
  "libp2p-core",
  "libp2p-identity",
  "libp2p-noise",
  "libp2p-swarm",
- "libp2p-tcp",
  "libp2p-websocket",
  "libp2p-yamux",
  "pin-project",
@@ -3317,32 +3358,6 @@ dependencies = [
  "shake",
  "tokio",
  "tracing",
-]
-
-[[package]]
-name = "libp2p-quic"
-version = "0.14.0"
-dependencies = [
- "futures",
- "futures-timer",
- "if-watch",
- "libp2p-core",
- "libp2p-identity",
- "libp2p-muxer-test-harness",
- "libp2p-noise",
- "libp2p-tcp",
- "libp2p-tls",
- "libp2p-yamux",
- "quickcheck",
- "quinn",
- "quinn-proto",
- "rand 0.10.3",
- "ring",
- "socket2 0.6.5",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -3501,28 +3516,13 @@ dependencies = [
  "async-trait",
  "futures",
  "futures-timer",
+ "hopr-libp2p-tcp",
  "libp2p-core",
  "libp2p-identity",
  "libp2p-plaintext",
  "libp2p-swarm",
- "libp2p-tcp",
  "libp2p-yamux",
  "tracing",
-]
-
-[[package]]
-name = "libp2p-tcp"
-version = "0.45.0"
-dependencies = [
- "futures",
- "futures-timer",
- "if-watch",
- "libc",
- "libp2p-core",
- "socket2 0.6.5",
- "tokio",
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -3644,10 +3644,10 @@ dependencies = [
  "either",
  "futures",
  "futures-rustls",
+ "hopr-libp2p-tcp",
  "libp2p-core",
  "libp2p-dns",
  "libp2p-identity",
- "libp2p-tcp",
  "parking_lot",
  "pin-project-lite",
  "rcgen",

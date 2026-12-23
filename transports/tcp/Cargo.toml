@@ -1,21 +1,24 @@
 [package]
-name = "libp2p-tcp"
+name = "hopr-libp2p-tcp"
 edition.workspace = true
 rust-version = { workspace = true }
-description = "TCP/IP transport protocol for libp2p"
+description = "HOPR fork of libp2p-tcp with a socket config hook, e.g. to bind every socket to an interface"
 version = "0.45.0"
-authors = ["Parity Technologies <admin@parity.io>"]
+authors = ["Parity Technologies <admin@parity.io>", "HOPR Association <tech@hoprnet.org>"]
 license = "MIT"
-repository = "https://github.com/libp2p/rust-libp2p"
+repository = "https://github.com/hoprnet/rust-libp2p"
 keywords = ["peer-to-peer", "libp2p", "networking"]
 categories = ["network-programming", "asynchronous"]
+
+[lib]
+name = "libp2p_tcp"
 
 [dependencies]
 futures = { workspace = true }
 futures-timer = { workspace = true }
 if-watch = { workspace = true }
 libc = "0.2"
-libp2p-core = { workspace = true }
+libp2p-core = "0.44.0"
 socket2 = { version = "0.6", features = ["all"] }
 tokio = { workspace = true, default-features = false, features = ["net"], optional = true }
 tracing = { workspace = true }
