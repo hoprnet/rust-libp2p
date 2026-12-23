@@ -24,6 +24,11 @@ if [ -z "$CHANGELOG_DIFF" ]; then
     exit 1
 fi
 
+# A crate not on crates.io yet has no release to bump from.
+if [ "$RELEASED_VERSION" = "null" ]; then
+    exit 0;
+fi
+
 IFS='.' read -r -a current <<< "$CRATE_VERSION"
 IFS='.' read -r -a released <<< "$RELEASED_VERSION"
 
