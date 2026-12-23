@@ -66,7 +66,9 @@ jobs:
       - name: Enforce version in `workspace.dependencies` matches the latest version
         if: env.CRATE != 'libp2p'
         run: |
-          SPECIFIED_VERSION=$(tq "workspace.dependencies.$CRATE.version" -r --file ./Cargo.toml)
+          # The fork's hopr-* packages keep their upstream dependency key.
+          DEPENDENCY_KEY=${CRATE#hopr-}
+          SPECIFIED_VERSION=$(tq "workspace.dependencies.$DEPENDENCY_KEY.version" -r --file ./Cargo.toml)
 
           echo "Package version: $CRATE_VERSION";
           echo "Specified version: $SPECIFIED_VERSION";

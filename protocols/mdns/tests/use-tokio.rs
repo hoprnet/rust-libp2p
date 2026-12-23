@@ -48,6 +48,40 @@ async fn test_discovery_tokio_ipv6() {
 }
 
 #[tokio::test]
+async fn socket_config_hook_runs_tokio() {
+    use std::{
+        net::SocketAddr,
+        sync::{Arc, Mutex},
+    };
+
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::from_default_env())
+        .try_init();
+
+    let seen_addrs = Arc::new(Mutex::new(Vec::<SocketAddr>::new()));
+    let config = {
+        let seen_addrs = seen_addrs.clone();
+        Config::default().with_socket_config(move |_socket, addr| {
+            seen_addrs.lock().unwrap().push(addr);
+            Ok(())
+        })
+    };
+
+    // Discovery can only succeed once the mDNS recv and send sockets have been created,
+    // which is exactly when the hook runs.
+    run_discovery_test(config).await;
+
+    // The recv socket binds to the mDNS port, the send socket to an ephemeral one.
+    let seen_addrs = seen_addrs.lock().unwrap();
+    let recv_addr: SocketAddr = "0.0.0.0:5353".parse().unwrap();
+    assert!(seen_addrs.contains(&recv_addr), "{seen_addrs:?}");
+    assert!(
+        seen_addrs.iter().any(|addr| addr.port() == 0),
+        "{seen_addrs:?}"
+    );
+}
+
+#[tokio::test]
 async fn test_expired_tokio() {
     let _ = tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())

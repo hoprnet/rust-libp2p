@@ -1,5 +1,10 @@
 ## 0.14.0
 
+- Add `Config::with_socket_config` to run a caller-supplied hook against every UDP socket
+  before it is bound, e.g. to set `SO_MARK` for firewall/fwmark classification. The hook
+  applies to dialer sockets as well as listeners and also receives the address the socket
+  is about to bind to. Re-export the `socket2` crate.
+
 - Prefer and advertise the X25519MLKEM768 key exchange group for QUIC.
   See [PR 6568](https://github.com/libp2p/rust-libp2p/pull/6568).
 

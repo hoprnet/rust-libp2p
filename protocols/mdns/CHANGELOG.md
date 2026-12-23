@@ -1,5 +1,11 @@
 ## 0.49.0
 
+- Add `Config::with_socket_config` to run a caller-supplied hook against every UDP socket
+  (both recv and send) before it is bound, e.g. to set `SO_MARK` for firewall/fwmark
+  classification. The hook also receives the address the socket is about to bind to.
+  Re-export the `socket2` crate. Note: `Config` now has an additional field, so
+  constructing it with a full struct literal requires `..Default::default()`.
+
 - Fix mDNS to only advertise listening addresses that match the interface IP.
   Previously, all listening addresses (including loopback and addresses from other interfaces)
   were sent in mDNS responses, causing dial failures when peers tried to connect via

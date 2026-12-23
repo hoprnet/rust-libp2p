@@ -73,6 +73,7 @@ pub use connection::{Connecting, Connection, Stream};
 pub use provider::Provider;
 #[cfg(feature = "tokio")]
 pub use provider::tokio;
+pub use socket2;
 pub use transport::GenTransport;
 
 /// Errors that may happen on the [`GenTransport`] or a single [`Connection`].
